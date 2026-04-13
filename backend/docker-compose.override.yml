@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  gateway:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - JwtSettings__Secret=FinVaultSuperSecretKeyThatIsAtLeast32Characters!
+      - JwtSettings__Issuer=FinVault
+      - JwtSettings__Audience=FinVault
+
+  identity:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__SqlServer=Server=sqlserver;Database=FinVault_Identity;User Id=sa;Password=FinVault@2024;TrustServerCertificate=true
+      - JwtSettings__Secret=FinVaultSuperSecretKeyThatIsAtLeast32Characters!
+      - JwtSettings__Issuer=FinVault
+      - JwtSettings__Audience=FinVault
+      - JwtSettings__ExpiryMinutes=30
+
+  account:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__SqlServer=Server=sqlserver;Database=FinVault_Account;User Id=sa;Password=FinVault@2024;TrustServerCertificate=true
+      - JwtSettings__Secret=FinVaultSuperSecretKeyThatIsAtLeast32Characters!
+      - JwtSettings__Issuer=FinVault
+      - JwtSettings__Audience=FinVault
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+
+  transaction:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__SqlServer=Server=sqlserver;Database=FinVault_Transaction;User Id=sa;Password=FinVault@2024;TrustServerCertificate=true
+      - JwtSettings__Secret=FinVaultSuperSecretKeyThatIsAtLeast32Characters!
+      - JwtSettings__Issuer=FinVault
+      - JwtSettings__Audience=FinVault
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+      - Redis__ConnectionString=redis:6379
+
+  loan:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__SqlServer=Server=sqlserver;Database=FinVault_Loan;User Id=sa;Password=FinVault@2024;TrustServerCertificate=true
+      - JwtSettings__Secret=FinVaultSuperSecretKeyThatIsAtLeast32Characters!
+      - JwtSettings__Issuer=FinVault
+      - JwtSettings__Audience=FinVault
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+      - Services__Transaction=http://transaction:80
+
+  card:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__SqlServer=Server=sqlserver;Database=FinVault_Card;User Id=sa;Password=FinVault@2024;TrustServerCertificate=true
+      - JwtSettings__Secret=FinVaultSuperSecretKeyThatIsAtLeast32Characters!
+      - JwtSettings__Issuer=FinVault
+      - JwtSettings__Audience=FinVault
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+
+  notification:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__SqlServer=Server=sqlserver;Database=FinVault_Notification;User Id=sa;Password=FinVault@2024;TrustServerCertificate=true
+      - JwtSettings__Secret=FinVaultSuperSecretKeyThatIsAtLeast32Characters!
+      - JwtSettings__Issuer=FinVault
+      - JwtSettings__Audience=FinVault
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+
+  report:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - JwtSettings__Secret=FinVaultSuperSecretKeyThatIsAtLeast32Characters!
+      - JwtSettings__Issuer=FinVault
+      - JwtSettings__Audience=FinVault
+      - Redis__ConnectionString=redis:6379
+      - Services__Account=http://account:80
+      - Services__Transaction=http://transaction:80
+      - Services__Loan=http://loan:80

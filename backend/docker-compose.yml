@@ -1,0 +1,225 @@
+version: '3.8'
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: finvault-sqlserver
+    ports:
+      - "1433:1433"
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=FinVault@2024
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks:
+      - finvault-network
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "FinVault@2024" -C -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: finvault-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - finvault-network
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: finvault-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - finvault-network
+    healthcheck:
+      test: redis-cli ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    build:
+      context: .
+      dockerfile: services/FinVault.Gateway/Dockerfile
+    container_name: finvault-gateway
+    ports:
+      - "5000:80"
+    depends_on:
+      identity:
+        condition: service_healthy
+    networks:
+      - finvault-network
+    healthcheck:
+      test: curl --fail http://localhost:80 || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  identity:
+    build:
+      context: .
+      dockerfile: services/FinVault.Identity/FinVault.Identity.API/Dockerfile
+    container_name: finvault-identity
+    ports:
+      - "5001:80"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - finvault-network
+    healthcheck:
+      test: curl --fail http://localhost:80/swagger/index.html || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  account:
+    build:
+      context: .
+      dockerfile: services/FinVault.Account/FinVault.Account.API/Dockerfile
+    container_name: finvault-account
+    ports:
+      - "5002:80"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - finvault-network
+    healthcheck:
+      test: curl --fail http://localhost:80/swagger/index.html || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  transaction:
+    build:
+      context: .
+      dockerfile: services/FinVault.Transaction/FinVault.Transaction.API/Dockerfile
+    container_name: finvault-transaction
+    ports:
+      - "5003:80"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - finvault-network
+    healthcheck:
+      test: curl --fail http://localhost:80/swagger/index.html || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  loan:
+    build:
+      context: .
+      dockerfile: services/FinVault.Loan/FinVault.Loan.API/Dockerfile
+    container_name: finvault-loan
+    ports:
+      - "5004:80"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - finvault-network
+    healthcheck:
+      test: curl --fail http://localhost:80/swagger/index.html || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  card:
+    build:
+      context: .
+      dockerfile: services/FinVault.Card/FinVault.Card.API/Dockerfile
+    container_name: finvault-card
+    ports:
+      - "5005:80"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - finvault-network
+    healthcheck:
+      test: curl --fail http://localhost:80/swagger/index.html || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  notification:
+    build:
+      context: .
+      dockerfile: services/FinVault.Notification/FinVault.Notification.API/Dockerfile
+    container_name: finvault-notification
+    ports:
+      - "5006:80"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - finvault-network
+    healthcheck:
+      test: curl --fail http://localhost:80/swagger/index.html || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  report:
+    build:
+      context: .
+      dockerfile: services/FinVault.Report/FinVault.Report.API/Dockerfile
+    container_name: finvault-report
+    ports:
+      - "5007:80"
+    depends_on:
+      redis:
+        condition: service_healthy
+      account:
+        condition: service_healthy
+      transaction:
+        condition: service_healthy
+      loan:
+        condition: service_healthy
+    networks:
+      - finvault-network
+    healthcheck:
+      test: curl --fail http://localhost:80/swagger/index.html || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  sqlserver-data:
+  rabbitmq-data:
+  redis-data:
+
+networks:
+  finvault-network:
+    driver: bridge
